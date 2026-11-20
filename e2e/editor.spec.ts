@@ -88,4 +88,18 @@ test.describe('Audio editor', () => {
     await expect(page.getByText('sample.mp3', { exact: true })).toBeHidden();
     await expect(page.getByRole('button', { name: 'Save Modified MP3' })).toBeHidden();
   });
+
+  test('exports a modified MP3 using the local lamejs bundle', async ({ page }) => {
+    await uploadSample(page);
+    await expect(page.getByText('Start Trim')).toBeVisible({ timeout: 15_000 });
+
+    // Wait until local /lame.min.js has populated window.lamejs.Mp3Encoder
+    await page.waitForFunction(() => Boolean((window as Window & { lamejs?: { Mp3Encoder?: unknown } }).lamejs?.Mp3Encoder));
+
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Save Modified MP3' }).click();
+    const download = await downloadPromise;
+
+    expect(download.suggestedFilename()).toBe('sample_modified.mp3');
+  });
 });

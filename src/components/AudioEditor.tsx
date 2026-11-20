@@ -54,8 +54,9 @@ const AudioEditor: React.FC<AudioEditorProps> = ({ theme }) => {
   };
 
   useEffect(() => {
+    // Load local lamejs bundle from public/ to avoid external CDN supply-chain risk
     const script = document.createElement('script');
-    script.src = 'https://unpkg.com/lamejs@1.2.1/lame.min.js';
+    script.src = '/lame.min.js';
     script.onload = () => {
       console.log('lamejs loaded', window.lamejs, window.lamejs?.Mp3Encoder);
     };
