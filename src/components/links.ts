@@ -1,4 +1,3 @@
-// src/app/links.ts
 export interface LinkItem {
   label: string;
   href: string;

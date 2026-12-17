@@ -1,5 +1,7 @@
-/* src/app/globals.css */
+/* src/index.css */
 @import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --color-primary: #3b82f6;
@@ -31,15 +33,14 @@ html, body {
   --foreground: #ededed;
 }
 
-/* Base styles
-*/
+/* Base styles */
 @layer base {
   body {
     color: var(--foreground);
     background: var(--background);
-    /* Using Geist font variables defined in layout.tsx */
-    font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+    font-family: 'Geist', Arial, Helvetica, sans-serif;
   }
+
   /* Improve default form element appearance */
   select {
     background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
@@ -51,8 +52,7 @@ html, body {
   }
 }
 
-/* Utility layer for custom behaviors
-*/
+/* Utility layer for custom behaviors */
 @layer utilities {
   .antialiased {
     -webkit-font-smoothing: antialiased;

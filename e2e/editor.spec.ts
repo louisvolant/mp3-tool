@@ -1,8 +1,8 @@
 import { test, expect, Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const SAMPLE_MP3 = join(__dirname, 'fixtures', 'sample.mp3');
+const SAMPLE_MP3 = fileURLToPath(new URL('./fixtures/sample.mp3', import.meta.url));
 
 /** Upload the sample MP3 through the hidden file input. */
 async function uploadSample(page: Page) {

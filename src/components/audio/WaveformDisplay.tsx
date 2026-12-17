@@ -16,7 +16,7 @@ interface WaveformDisplayProps {
   startTime: number;
   endTime: number;
   showTimingMarkers: boolean;
-  clearRegions: React.MutableRefObject<() => void>;
+  clearRegionsRef: React.MutableRefObject<() => void>;
   setIsTrimmed?: (isTrimmed: boolean) => void;
   theme: string; // 'light' or 'dark'
 }
@@ -34,7 +34,7 @@ export const WaveformDisplay: React.FC<WaveformDisplayProps> = ({
   startTime,
   endTime,
   showTimingMarkers,
-  clearRegions,
+  clearRegionsRef,
   setIsTrimmed,
   theme
 }) => {
@@ -85,7 +85,7 @@ const waveformContainerRef = useRef<HTMLDivElement>(null);
     wavesurfer.on('ready', onReady);
     wavesurfer.on('timeupdate', onTimeUpdate);
 
-    clearRegions.current = () => {
+    clearRegionsRef.current = () => {
       setStartPos(0);
       setEndPos(1);
       setStartTime(0);
@@ -121,7 +121,7 @@ const waveformContainerRef = useRef<HTMLDivElement>(null);
       wavesurfer.destroy();
       wavesurferRef.current = null;
     };
-  }, [audioFile, setDuration, setShowTimingMarkers, setCurrentTime, clearRegions, setStartTime, setEndTime, setWaveform, setIsTrimmed]);
+  }, [audioFile, setDuration, setShowTimingMarkers, setCurrentTime, clearRegionsRef, setStartTime, setEndTime, setWaveform, setIsTrimmed]);
 
   // Dynamic Theme Update
   useEffect(() => {

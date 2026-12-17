@@ -20,9 +20,8 @@
 /blob-report/
 /playwright/.cache/
 
-# next.js
-/.next/
-/out/
+# vite
+/dist/
 
 # production
 /build

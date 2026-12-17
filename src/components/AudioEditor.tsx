@@ -263,7 +263,7 @@ const AudioEditor: React.FC<AudioEditorProps> = ({ theme }) => {
         startTime={startTime}
         endTime={endTime}
         showTimingMarkers={showTimingMarkers}
-        clearRegions={clearRegionsRef}
+        clearRegionsRef={clearRegionsRef}
         setIsTrimmed={setIsTrimmed}
       />
     )}

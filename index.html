@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en" class="h-full">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Audio Editor - Trim and Enhance Your Audio Files</title>
+    <meta
+      name="description"
+      content="Free online MP3 audio editor: upload a track, visualize its waveform, trim, adjust volume, apply fades and export a new MP3 file — all in your browser."
+    />
+    <meta name="application-name" content="MP3 Audio Editor" />
+    <meta
+      name="keywords"
+      content="audio editor, mp3 editor, trim mp3, cut audio, audio trimmer, waveform editor, fade in, fade out, online audio editor"
+    />
+    <meta name="author" content="Louis Volant" />
+    <meta name="creator" content="Louis Volant" />
+    <meta name="publisher" content="Louis Volant" />
+    <meta name="robots" content="index, follow" />
+    <meta name="googlebot" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <meta name="format-detection" content="telephone=no, address=no, email=false" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a0a0a" />
+
+    <link rel="canonical" href="https://mp3-tool.louisvolant.com/" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icon_music.png" />
+    <link rel="apple-touch-icon" href="/icon_music.png" />
+
+    <!-- Open Graph -->
+    <meta property="og:title" content="Audio Editor - Trim and Enhance Your Audio Files" />
+    <meta
+      property="og:description"
+      content="Free online MP3 audio editor: upload a track, visualize its waveform, trim, adjust volume, apply fades and export a new MP3 file — all in your browser."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://mp3-tool.louisvolant.com" />
+    <meta property="og:site_name" content="MP3 Audio Editor" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:image" content="https://mp3-tool.louisvolant.com/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="MP3 Audio Editor" />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Audio Editor - Trim and Enhance Your Audio Files" />
+    <meta
+      name="twitter:description"
+      content="Free online MP3 audio editor: upload a track, visualize its waveform, trim, adjust volume, apply fades and export a new MP3 file — all in your browser."
+    />
+    <meta name="twitter:image" content="https://mp3-tool.louisvolant.com/og-image.png" />
+
+    <!-- Structured data for rich results -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "MP3 Audio Editor",
+        "url": "https://mp3-tool.louisvolant.com",
+        "description": "Free online MP3 audio editor: upload a track, visualize its waveform, trim, adjust volume, apply fades and export a new MP3 file — all in your browser.",
+        "image": "https://mp3-tool.louisvolant.com/og-image.png",
+        "applicationCategory": "MultimediaApplication",
+        "operatingSystem": "Web browser",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "author": {
+          "@type": "Person",
+          "name": "Louis Volant",
+          "url": "https://www.louisvolant.com"
+        }
+      }
+    </script>
+
+    <!-- Apply saved or system color scheme before first paint to avoid flicker -->
+    <script>
+      (function () {
+        var saved = localStorage.getItem('theme');
+        var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var theme = saved || (prefersDark ? 'dark' : 'light');
+        document.documentElement.classList.toggle('dark', theme === 'dark');
+      })();
+    </script>
+  </head>
+  <body class="antialiased min-h-full flex flex-col transition-colors duration-300">
+    <div id="root" class="min-h-full flex flex-col flex-1"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

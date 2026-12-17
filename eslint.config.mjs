@@ -1,10 +1,11 @@
-import nextPlugin from "@next/eslint-plugin-next";
 import tsParser from "@typescript-eslint/parser";
 import tsPlugin from "@typescript-eslint/eslint-plugin";
+import reactHooks from "eslint-plugin-react-hooks";
+import reactRefresh from "eslint-plugin-react-refresh";
 
 const eslintConfig = [
   {
-    ignores: [".next/**", "out/**", ".wrangler/**", "node_modules/**", "public/**", "next-env.d.ts"],
+    ignores: ["dist/**", ".wrangler/**", "node_modules/**", "public/**", "playwright-report/**", "test-results/**"],
   },
   {
     files: ["**/*.{js,mjs,cjs,ts,tsx}"],
@@ -19,13 +20,14 @@ const eslintConfig = [
       },
     },
     plugins: {
-      "@next/next": nextPlugin,
       "@typescript-eslint": tsPlugin,
+      "react-hooks": reactHooks,
+      "react-refresh": reactRefresh,
     },
     rules: {
-      ...nextPlugin.configs.recommended.rules,
-      ...nextPlugin.configs["core-web-vitals"].rules,
       ...tsPlugin.configs.recommended.rules,
+      ...reactHooks.configs.recommended.rules,
+      "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
     },
   },
 ];
