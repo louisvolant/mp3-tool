@@ -4,10 +4,19 @@ import React, { useEffect, useState, useRef } from 'react';
 import WaveSurfer from 'wavesurfer.js';
 import { processAudio } from '../utils/audioProcessing';
 import { bufferToWav } from '../utils/fileUtils';
+import {
+  EMPTY_ID3_TAGS,
+  hasAnyId3Tag,
+  readId3Tags,
+  writeId3Tags,
+  type Id3Tags,
+  type Id3TextField,
+} from '../utils/id3';
 import { AudioControls } from './audio/AudioControls';
 import { ExportPanels } from './audio/ExportPanels';
 import { WaveformDisplay } from './audio/WaveformDisplay';
 import { EffectPanels } from './audio/EffectPanels';
+import { Id3TagsPanel } from './audio/Id3TagsPanel';
 
 interface AudioEditorProps {
   theme: string;
@@ -28,6 +37,21 @@ const AudioEditor: React.FC<AudioEditorProps> = ({ theme }) => {
   const [endTime, setEndTime] = useState(0);
   const [showTimingMarkers, setShowTimingMarkers] = useState(false);
   const [isTrimmed, setIsTrimmed] = useState(false); // New state to track trim changes
+  const [id3Tags, setId3Tags] = useState<Id3Tags>({ ...EMPTY_ID3_TAGS });
+  const [isLoadingTags, setIsLoadingTags] = useState(false);
+  const tagLoadIdRef = useRef(0);
+
+  const handleId3Change = (field: Id3TextField, value: string) => {
+    setId3Tags((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const handleRemoveCover = () => {
+    setId3Tags((prev) => ({ ...prev, cover: null }));
+  };
+
+  const handleClearAllTags = () => {
+    setId3Tags({ ...EMPTY_ID3_TAGS });
+  };
 
 
   const formatTime = (seconds: number) => {
@@ -50,6 +74,20 @@ const AudioEditor: React.FC<AudioEditorProps> = ({ theme }) => {
     const file = 'dataTransfer' in e ? e.dataTransfer.files[0] : e.target.files?.[0];
     if (file && file.type === 'audio/mpeg') {
       setAudioFile(file);
+      const loadId = ++tagLoadIdRef.current;
+      setId3Tags({ ...EMPTY_ID3_TAGS });
+      setIsLoadingTags(true);
+      readId3Tags(file)
+        .then(({ tags }) => {
+          if (tagLoadIdRef.current === loadId) {
+            setId3Tags(tags);
+          }
+        })
+        .finally(() => {
+          if (tagLoadIdRef.current === loadId) {
+            setIsLoadingTags(false);
+          }
+        });
     }
   };
 
@@ -151,7 +189,12 @@ const AudioEditor: React.FC<AudioEditorProps> = ({ theme }) => {
       const ending = mp3Encoder.flush();
       if (ending.byteLength > 0) mp3Data.push(ending);
 
-      const blob = new Blob(mp3Data, { type: 'audio/mpeg' });
+      let blob = new Blob(mp3Data, { type: 'audio/mpeg' });
+      if (hasAnyId3Tag(id3Tags)) {
+        const encodedBuffer = await blob.arrayBuffer();
+        const taggedBuffer = writeId3Tags(encodedBuffer, id3Tags);
+        blob = new Blob([taggedBuffer], { type: 'audio/mpeg' });
+      }
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
@@ -179,6 +222,9 @@ const AudioEditor: React.FC<AudioEditorProps> = ({ theme }) => {
     setEndTime(0);
     setShowTimingMarkers(false);
     setIsTrimmed(false);
+    tagLoadIdRef.current += 1;
+    setId3Tags({ ...EMPTY_ID3_TAGS });
+    setIsLoadingTags(false);
     waveform?.destroy();
     setWaveform(null);
     clearRegionsRef.current();
@@ -332,6 +378,13 @@ const AudioEditor: React.FC<AudioEditorProps> = ({ theme }) => {
             onFadeInChange={setFadeInDuration}
             onFadeOutChange={setFadeOutDuration}
             onBitrateChange={setBitrate}
+          />
+          <Id3TagsPanel
+            tags={id3Tags}
+            isLoading={isLoadingTags}
+            onChange={handleId3Change}
+            onRemoveCover={handleRemoveCover}
+            onClearAll={handleClearAllTags}
           />
           <ExportPanels isProcessing={isProcessing} onSave={saveFile} />
         </div>

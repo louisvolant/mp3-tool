@@ -1,6 +1,10 @@
 import { test, expect, Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { ID3Writer, type ImageType } from 'browser-id3-writer';
+
+const COVER_FRONT_IMAGE_TYPE = 0x03 as ImageType;
+import { parseBuffer } from 'music-metadata';
 
 const SAMPLE_MP3 = fileURLToPath(new URL('./fixtures/sample.mp3', import.meta.url));
 
@@ -101,5 +105,83 @@ test.describe('Audio editor', () => {
     const download = await downloadPromise;
 
     expect(download.suggestedFilename()).toBe('sample_modified.mp3');
+  });
+
+  test('reads, edits, clears and exports ID3 tags including embedded cover removal', async ({ page }) => {
+    // 1x1 PNG pixel used as a tiny embedded cover fixture
+    const tinyPng = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+      'base64'
+    );
+    const rawMp3 = readFileSync(SAMPLE_MP3);
+    const writer = new ID3Writer(rawMp3.buffer.slice(rawMp3.byteOffset, rawMp3.byteOffset + rawMp3.byteLength));
+    writer
+      .setFrame('TIT2', 'Original Title')
+      .setFrame('TPE1', ['Original Artist'])
+      .setFrame('TALB', 'Original Album')
+      .setFrame('TYER', 2024)
+      .setFrame('TRCK', '2/10')
+      .setFrame('TCON', ['Ambient'])
+      .setFrame('COMM', { description: '', text: 'Original comment' })
+      .setFrame('APIC', {
+        type: COVER_FRONT_IMAGE_TYPE,
+        data: tinyPng.buffer.slice(tinyPng.byteOffset, tinyPng.byteOffset + tinyPng.byteLength),
+        description: 'Cover',
+      });
+    const taggedBuffer = Buffer.from(writer.addTag());
+
+    await page.locator('#audio-upload').setInputFiles({
+      name: 'tagged.mp3',
+      mimeType: 'audio/mpeg',
+      buffer: taggedBuffer,
+    });
+    await expect(page.getByText('Start Trim')).toBeVisible({ timeout: 15_000 });
+
+    // Panel shows a summary of the embedded tags
+    const toggle = page.getByRole('button', { name: /ID3 Tags/ });
+    await expect(toggle).toContainText('Original Artist — Original Title');
+    await toggle.click();
+
+    await expect(page.locator('#id3-title')).toHaveValue('Original Title');
+    await expect(page.locator('#id3-artist')).toHaveValue('Original Artist');
+    await expect(page.locator('#id3-album')).toHaveValue('Original Album');
+    await expect(page.locator('#id3-year')).toHaveValue('2024');
+    await expect(page.locator('#id3-track')).toHaveValue('2/10');
+    await expect(page.locator('#id3-genre')).toHaveValue('Ambient');
+    await expect(page.locator('#id3-comment')).toHaveValue('Original comment');
+    await expect(page.locator('img[alt="Embedded cover art"]')).toBeVisible();
+
+    // Remove embedded cover art and clear one field individually
+    await page.getByRole('button', { name: 'Remove Cover' }).click();
+    await expect(page.locator('img[alt="Embedded cover art"]')).toBeHidden();
+
+    await page.getByRole('button', { name: 'Clear Album' }).click();
+    await expect(page.locator('#id3-album')).toHaveValue('');
+
+    // Edit title and artist, then export and verify written ID3 tags
+    await page.locator('#id3-title').fill('Updated Title');
+    await page.locator('#id3-artist').fill('Updated Artist');
+
+    await page.waitForFunction(() => Boolean((window as Window & { lamejs?: { Mp3Encoder?: unknown } }).lamejs?.Mp3Encoder));
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Save Modified MP3' }).click();
+    const download = await downloadPromise;
+
+    const downloadPath = await download.path();
+    expect(downloadPath).toBeTruthy();
+    const exportedBytes = readFileSync(downloadPath!);
+    const metadata = await parseBuffer(exportedBytes, { mimeType: 'audio/mpeg' });
+    expect(metadata.common.title).toBe('Updated Title');
+    expect(metadata.common.artist).toBe('Updated Artist');
+    expect(metadata.common.album).toBeUndefined();
+    expect(metadata.common.year).toBe(2024);
+    expect(metadata.common.picture).toBeUndefined();
+
+    // Clear all tags at once
+    await page.getByRole('button', { name: 'Clear All Tags' }).click();
+    await expect(page.locator('#id3-title')).toHaveValue('');
+    await expect(page.locator('#id3-artist')).toHaveValue('');
+    await expect(page.locator('#id3-comment')).toHaveValue('');
+    await expect(page.getByRole('button', { name: 'Clear All Tags' })).toBeDisabled();
   });
 });

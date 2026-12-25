@@ -17,6 +17,8 @@
     "deploy:pages": "npm run build && wrangler pages deploy dist"
   },
   "dependencies": {
+    "browser-id3-writer": "^6.4.0",
+    "music-metadata": "^13.7.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "wavesurfer.js": "^8.1.0"

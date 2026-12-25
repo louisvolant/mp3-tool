@@ -12,6 +12,7 @@ MP3 Audio Editor is a web application built with Vite and React that allows user
 - **Volume Control**: Adjust the volume of the audio.
 - **Fade Effects**: Apply fade-in and fade-out effects.
 - **Bitrate Selection**: Choose the bitrate for exporting audio files.
+- **ID3 Tags Viewer & Editor**: Read embedded ID3 tags (and embedded cover art, without any external lookups) from uploaded MP3 files, edit text fields, clear individual fields or all tags at once, remove embedded cover art, and write updated tags on export.
 - **Non-blocking MP3 Export**: MP3 encoding runs in async batches so the browser stays responsive even for large files.
 - **Responsive Design**: Works seamlessly on desktop and mobile devices.
 - **Adaptive Editor Width**: On wide screens the waveform and drag & drop areas expand to roughly 90% of the window width, keeping left and right margins small while never shrinking below the original width.
@@ -27,6 +28,7 @@ MP3 Audio Editor is a web application built with Vite and React that allows user
 - [Tailwind CSS](https://tailwindcss.com/)
 - [WaveSurfer.js](https://wavesurfer.xyz/) (waveform visualization)
 - [LameJS](https://github.com/higuma/web-audio-recorder-js) (MP3 encoding)
+- [music-metadata](https://github.com/Borewit/music-metadata) & [browser-id3-writer](https://github.com/egoroof/browser-id3-writer) (ID3 tag reading & writing)
 - [Cloudflare Workers / Pages](https://developers.cloudflare.com/) & [Wrangler](https://developers.cloudflare.com/workers/wrangler/)
 
 ## Getting Started
