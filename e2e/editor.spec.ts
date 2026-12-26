@@ -93,12 +93,9 @@ test.describe('Audio editor', () => {
     await expect(page.getByRole('button', { name: 'Save Modified MP3' })).toBeHidden();
   });
 
-  test('exports a modified MP3 using the local lamejs bundle', async ({ page }) => {
+  test('exports a modified MP3 using the Web Worker encoder', async ({ page }) => {
     await uploadSample(page);
     await expect(page.getByText('Start Trim')).toBeVisible({ timeout: 15_000 });
-
-    // Wait until local /lame.min.js has populated window.lamejs.Mp3Encoder
-    await page.waitForFunction(() => Boolean((window as Window & { lamejs?: { Mp3Encoder?: unknown } }).lamejs?.Mp3Encoder));
 
     const downloadPromise = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Save Modified MP3' }).click();
@@ -162,7 +159,6 @@ test.describe('Audio editor', () => {
     await page.locator('#id3-title').fill('Updated Title');
     await page.locator('#id3-artist').fill('Updated Artist');
 
-    await page.waitForFunction(() => Boolean((window as Window & { lamejs?: { Mp3Encoder?: unknown } }).lamejs?.Mp3Encoder));
     const downloadPromise = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Save Modified MP3' }).click();
     const download = await downloadPromise;

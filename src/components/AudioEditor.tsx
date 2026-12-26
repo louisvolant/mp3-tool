@@ -1,9 +1,10 @@
 // src/components/AudioEditor.tsx
 
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useState, useRef } from 'react';
 import WaveSurfer from 'wavesurfer.js';
 import { processAudio } from '../utils/audioProcessing';
 import { bufferToWav } from '../utils/fileUtils';
+import { encodeMp3InWorker } from '../utils/mp3Encoder';
 import {
   EMPTY_ID3_TAGS,
   hasAnyId3Tag,
@@ -33,6 +34,8 @@ const AudioEditor: React.FC<AudioEditorProps> = ({ theme }) => {
   const [fadeInDuration, setFadeInDuration] = useState(0);
   const [fadeOutDuration, setFadeOutDuration] = useState(0);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [encodeProgress, setEncodeProgress] = useState<number | null>(null);
+  const encodeAbortRef = useRef<AbortController | null>(null);
   const [startTime, setStartTime] = useState(0);
   const [endTime, setEndTime] = useState(0);
   const [showTimingMarkers, setShowTimingMarkers] = useState(false);
@@ -91,24 +94,16 @@ const AudioEditor: React.FC<AudioEditorProps> = ({ theme }) => {
     }
   };
 
-  useEffect(() => {
-    // Load local lamejs bundle from public/ to avoid external CDN supply-chain risk
-    const script = document.createElement('script');
-    script.src = '/lame.min.js';
-    script.onload = () => {
-      console.log('lamejs loaded', window.lamejs, window.lamejs?.Mp3Encoder);
-    };
-    script.onerror = () => {
-      console.error('Failed to load lamejs');
-    };
-    document.body.appendChild(script);
-    return () => {
-      document.body.removeChild(script);
-    };
-  }, []);
+  const cancelSave = () => {
+    encodeAbortRef.current?.abort();
+  };
 
   const saveFile = async () => {
     setIsProcessing(true);
+    setEncodeProgress(0);
+    const controller = new AbortController();
+    encodeAbortRef.current = controller;
+
     try {
       if (!audioFile) throw new Error('No audio file');
 
@@ -131,70 +126,18 @@ const AudioEditor: React.FC<AudioEditorProps> = ({ theme }) => {
         endTime
       );
       if (!processedBuffer) throw new Error('Processed buffer is null');
+      if (controller.signal.aborted) return;
 
-      const sampleRate = processedBuffer.sampleRate;
-      const numChannels = processedBuffer.numberOfChannels;
-      const bitrateNum = parseInt(bitrate);
-      if (!window.lamejs || !window.lamejs.Mp3Encoder) {
-        throw new Error('Mp3Encoder not available on window.lamejs');
-      }
-      const mp3Encoder = new window.lamejs.Mp3Encoder(numChannels, sampleRate, bitrateNum);
-      const mp3Data: ArrayBuffer[] = [];
-
-      const samplesLeft = processedBuffer.getChannelData(0);
-      const samplesRight = numChannels > 1 ? processedBuffer.getChannelData(1) : samplesLeft;
-      const intSamplesLeft = new Int16Array(samplesLeft.length);
-      const intSamplesRight = new Int16Array(samplesRight.length);
-
-      for (let i = 0; i < samplesLeft.length; i++) {
-        intSamplesLeft[i] = Math.max(-32768, Math.min(32767, Math.round(samplesLeft[i] * 32767)));
-        intSamplesRight[i] = Math.max(-32768, Math.min(32767, Math.round(samplesRight[i] * 32767)));
-      }
-
-      // Encode in async batches to avoid blocking the main thread (which causes
-      // "page unresponsive" warnings on large files). Each batch encodes
-      // CHUNKS_PER_TICK lame frames then yields back to the event loop via
-      // a zero-delay setTimeout before processing the next batch.
-      const bufferSize = 1152;
-      const CHUNKS_PER_TICK = 100; // ~115 200 samples per tick
-      const totalChunks = Math.ceil(intSamplesLeft.length / bufferSize);
-
-      await new Promise<void>((resolve) => {
-        let chunkIndex = 0;
-
-        const processBatch = () => {
-          const end = Math.min(chunkIndex + CHUNKS_PER_TICK, totalChunks);
-          for (; chunkIndex < end; chunkIndex++) {
-            const i = chunkIndex * bufferSize;
-            const leftChunk = intSamplesLeft.subarray(i, i + bufferSize);
-            const rightChunk = intSamplesRight.subarray(i, i + bufferSize);
-            const mp3buf =
-              numChannels === 1
-                ? mp3Encoder.encodeBuffer(leftChunk)
-                : mp3Encoder.encodeBuffer(leftChunk, rightChunk);
-            if (mp3buf.byteLength > 0) mp3Data.push(mp3buf);
-          }
-
-          if (chunkIndex < totalChunks) {
-            // Yield to browser, then continue with the next batch
-            setTimeout(processBatch, 0);
-          } else {
-            resolve();
-          }
-        };
-
-        processBatch();
+      const bitrateNum = parseInt(bitrate, 10);
+      const encodedBuffer = await encodeMp3InWorker(processedBuffer, bitrateNum, {
+        onProgress: setEncodeProgress,
+        signal: controller.signal,
       });
 
-      const ending = mp3Encoder.flush();
-      if (ending.byteLength > 0) mp3Data.push(ending);
-
-      let blob = new Blob(mp3Data, { type: 'audio/mpeg' });
-      if (hasAnyId3Tag(id3Tags)) {
-        const encodedBuffer = await blob.arrayBuffer();
-        const taggedBuffer = writeId3Tags(encodedBuffer, id3Tags);
-        blob = new Blob([taggedBuffer], { type: 'audio/mpeg' });
-      }
+      const finalBuffer = hasAnyId3Tag(id3Tags)
+        ? writeId3Tags(encodedBuffer, id3Tags)
+        : encodedBuffer;
+      const blob = new Blob([finalBuffer], { type: 'audio/mpeg' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
@@ -205,13 +148,22 @@ const AudioEditor: React.FC<AudioEditorProps> = ({ theme }) => {
       URL.revokeObjectURL(url);
       console.log('MP3 file saved successfully');
     } catch (error) {
-      console.error('Error saving MP3:', error);
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        console.log('MP3 encoding cancelled');
+      } else {
+        console.error('Error saving MP3:', error);
+      }
     } finally {
+      if (encodeAbortRef.current === controller) {
+        encodeAbortRef.current = null;
+      }
       setIsProcessing(false);
+      setEncodeProgress(null);
     }
   };
 
   const resetEditor = () => {
+    encodeAbortRef.current?.abort();
     setAudioFile(null);
     setVolume(0);
     setFadeInDuration(0);
@@ -386,7 +338,12 @@ const AudioEditor: React.FC<AudioEditorProps> = ({ theme }) => {
             onRemoveCover={handleRemoveCover}
             onClearAll={handleClearAllTags}
           />
-          <ExportPanels isProcessing={isProcessing} onSave={saveFile} />
+          <ExportPanels
+            isProcessing={isProcessing}
+            progress={encodeProgress}
+            onSave={saveFile}
+            onCancel={cancelSave}
+          />
         </div>
       )}
     </div>
